@@ -642,12 +642,7 @@
         <div class="time-pickers">
           <select id="startHour"></select>
           <span>:</span>
-          <select id="startMin">
-            <option value="0">00</option>
-            <option value="15">15</option>
-            <option value="30">30</option>
-            <option value="45">45</option>
-          </select>
+          <select id="startMin"></select>
           <select id="startAmPm">
             <option value="AM">AM</option>
             <option value="PM">PM</option>
@@ -660,12 +655,7 @@
         <div class="time-pickers">
           <select id="endHour"></select>
           <span>:</span>
-          <select id="endMin">
-            <option value="0">00</option>
-            <option value="15">15</option>
-            <option value="30">30</option>
-            <option value="45">45</option>
-          </select>
+          <select id="endMin"></select>
           <select id="endAmPm">
             <option value="AM">AM</option>
             <option value="PM">PM</option>
@@ -696,7 +686,7 @@
     (function () {
       var BASE_URL = "https://gentle-credit-4adc.meigannettles.workers.dev";
       var TOKEN = "panel-6c533597561d1d40";
-      var POLL_MS = 60000;
+      var POLL_MS = 30000;
       var THEME_KEY = "bgnightwatch_theme";
       var PHOTO_KEY = "bgnightwatch_custom_photo";
       var DIM_SETTINGS_KEY = "bgnightwatch_dim_settings";
@@ -721,6 +711,7 @@
       var selectedTheme = "gingerbread";
       var customPhotoDataUrl = "";
       var latestEntries = [];
+      var lastEntryMs = 0;
       var resizeTimer = null;
       var manualDimOverride = null;
       var lastDimPeriod = null;
@@ -776,19 +767,19 @@
           sel.appendChild(opt);
         }
       }
+      function populateMinutes(sel) {
+        sel.innerHTML = "";
+        for (var m = 0; m < 60; m++) {
+          var opt = document.createElement("option");
+          opt.value = String(m);
+          opt.textContent = m < 10 ? "0" + m : String(m);
+          sel.appendChild(opt);
+        }
+      }
       populateHours(startHourSel);
       populateHours(endHourSel);
-      function populateMinutes(sel) {
-     sel.innerHTML = "";
-     for (var m = 0; m < 60; m++) {
-       var opt = document.createElement("option");
-       opt.value = String(m);
-       opt.textContent = m < 10 ? "0" + m : String(m);
-       sel.appendChild(opt);
-     }
-   }
-   populateMinutes(startMinSel);
-   populateMinutes(endMinSel);
+      populateMinutes(startMinSel);
+      populateMinutes(endMinSel);
 
       function loadDimSettings() {
         try {
@@ -1059,9 +1050,21 @@
         return "#4dff2b";
       }
 
+      function updateAge() {
+        var ageEl = document.getElementById("age");
+        if (!ageEl) return;
+        if (!lastEntryMs) {
+          ageEl.textContent = "--";
+          return;
+        }
+        var mins = Math.max(0, Math.round((Date.now() - lastEntryMs) / 60000));
+        ageEl.textContent = mins + " mins ago";
+      }
+
       function updateClock() {
         var now = new Date();
         if (clockEl) clockEl.textContent = formatClock(now);
+        updateAge();
         syncDimSchedule(now);
       }
 
@@ -1074,9 +1077,8 @@
         if (bgEl) bgEl.textContent = sgv != null ? sgv : "---";
         document.getElementById("arrow").textContent = ARROWS[newest.direction] || "";
 
-        var ms = entryMs(newest);
-        var mins = ms ? Math.max(0, Math.round((Date.now() - ms) / 60000)) : 0;
-        document.getElementById("age").textContent = ms ? (mins + " mins ago") : "--";
+        lastEntryMs = entryMs(newest);
+        updateAge();
 
         var delta = (props && props.delta && typeof props.delta.mgdl === "number")
           ? props.delta.mgdl
@@ -1271,6 +1273,16 @@
           setBodyDim(false, false);
         }
       };
+
+      function refreshOnWake() {
+        updateClock();
+        refresh();
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) refreshOnWake();
+      });
+      window.addEventListener("online", refreshOnWake);
+      window.addEventListener("focus", refreshOnWake);
 
       updateClock();
       refresh();
