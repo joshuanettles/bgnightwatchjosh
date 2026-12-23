@@ -778,6 +778,17 @@
       }
       populateHours(startHourSel);
       populateHours(endHourSel);
+      function populateMinutes(sel) {
+     sel.innerHTML = "";
+     for (var m = 0; m < 60; m++) {
+       var opt = document.createElement("option");
+       opt.value = String(m);
+       opt.textContent = m < 10 ? "0" + m : String(m);
+       sel.appendChild(opt);
+     }
+   }
+   populateMinutes(startMinSel);
+   populateMinutes(endMinSel);
 
       function loadDimSettings() {
         try {
